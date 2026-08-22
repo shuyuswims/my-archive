@@ -304,11 +304,28 @@ function cardHTML(it, opts = {}, idx = 0) {
     <div class="card-meta">${src}<span>${fmtDate(it.created_at)}</span>${chips ? `<span class="chip-row">${chips}</span>` : ''}${an}${tools}</div>
   </article>`;
 }
+function masonryCols() {
+  if (window.innerWidth <= 720) return 1;
+  if (window.innerWidth <= 1200) return 2;
+  return 3;
+}
+/* 确定性瀑布流：按顺序把卡片放入当前最短的列，视觉顺序 = DOM 顺序，不随浏览器列平衡变化 */
 function masonryHTML(list, emptyInner, opts = {}) {
   if (!list.length) {
     return `<div class="empty">${emptyInner || `<div class="empty-quote" onclick="openModal('create')">这里还很安静。复制一句让你心动的话，点右上角「＋ 收藏」把它留下来。</div><div class="empty-sub">COLLECT WHAT IS WORTH KEEPING.</div>`}</div>`;
   }
-  return `<div class="masonry">${list.map((it, i) => cardHTML(it, opts, i)).join('')}</div>`;
+  const cols = masonryCols();
+  const buckets = Array.from({ length: cols }, () => []);
+  const heights = new Array(cols).fill(0);
+  list.forEach((it, i) => {
+    const textLen = (it.excerpt || String(it.content || '').replace(/<[^>]+>/g, '')).length;
+    const h = textLen / 22 + 2.5 + ((it.tags && it.tags.length) ? 0.8 : 0) + ((it.annotations || []).length ? 0.5 : 0);
+    let best = 0;
+    for (let c = 1; c < cols; c++) if (heights[c] < heights[best]) best = c;
+    buckets[best].push(cardHTML(it, opts, i));
+    heights[best] += h;
+  });
+  return `<div class="masonry">${buckets.map((b) => `<div class="mcol">${b.join('')}</div>`).join('')}</div>`;
 }
 function listHTML(list, opts = {}) {
   return `<div class="list-view">${list.map((it) => {
@@ -425,6 +442,15 @@ function render() {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', render);
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (currentRoute.name === 'home') renderHome();
+    else if (currentRoute.name === 'search') runSearch();
+    else render();
+  }, 300);
+});
 
 /* ---------------- 首页 ---------------- */
 let io = null, ioPrev = null;
