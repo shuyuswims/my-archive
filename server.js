@@ -6,6 +6,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 
@@ -61,6 +62,54 @@ const localISO = (d = new Date()) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 };
 const escLike = (s) => s.replace(/[\\%_]/g, (m) => '\\' + m);
+
+/* ------------- 自动备份（本地版无脑保存：每次改动 → 桌面 MY ARCHIVE 备份 一份快照） ------------- */
+const BACKUP_NAME = 'MY ARCHIVE 备份';
+const BACKUP_KEEP = 30;
+function backupDir() {
+  const home = os.homedir();
+  const cands = [
+    path.join(home, 'Desktop'),
+    path.join(home, 'OneDrive', 'Desktop'),
+    path.join(home, 'Documents'),
+    home
+  ];
+  for (const c of cands) {
+    try { if (fs.existsSync(c)) return path.join(c, BACKUP_NAME); } catch (_) {}
+  }
+  return path.join(DATA_DIR, 'backups');
+}
+function backupFiles() {
+  try {
+    const dir = backupDir();
+    return fs.existsSync(dir)
+      ? fs.readdirSync(dir).filter((f) => /^archive-.*\.db$/.test(f)).sort()
+      : [];
+  } catch (_) { return []; }
+}
+function doBackup() {
+  try {
+    const dir = backupDir();
+    fs.mkdirSync(dir, { recursive: true });
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    const ts = localISO().replace(/[-:T]/g, '');
+    const file = path.join(dir, `archive-${ts}.db`);
+    fs.copyFileSync(DB_PATH, file);
+    const files = backupFiles();
+    while (files.length > BACKUP_KEEP) fs.unlinkSync(path.join(dir, files.shift()));
+    db.prepare(`INSERT INTO settings (key, value) VALUES ('last_backup_at', ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(String(Date.now()));
+    return file;
+  } catch (e) {
+    console.error('自动备份失败：', e.message);
+    return null;
+  }
+}
+let backupDebounce = null;
+function scheduleBackup() {
+  clearTimeout(backupDebounce);
+  backupDebounce = setTimeout(() => doBackup(), 1500);
+}
 
 /* ---------------- 通用查询 ---------------- */
 function withTags(rows) {
@@ -143,6 +192,11 @@ function linkTags(itemId, names) {
 function readSettings() {
   const defaults = { theme: 'warm', font: 'serif', fontsize: 'm', aiBase: 'https://api.deepseek.com', aiKey: '', aiModel: 'deepseek-chat', removed_sources: '', removed_tags: '' };
   for (const row of db.prepare('SELECT key, value FROM settings').all()) defaults[row.key] = row.value;
+  const files = backupFiles();
+  defaults.backup_dir = backupDir();
+  defaults.backup_count = files.length;
+  defaults.backup_latest = files.length ? files[files.length - 1] : '';
+  defaults.backup_enabled = '1';
   return defaults;
 }
 
@@ -190,6 +244,7 @@ async function handleApi(req, res, pathname, qs) {
     db.exec('BEGIN');
     try { for (const id of body.ids) n += stmt.run(String(id)).changes; db.exec('COMMIT'); }
     catch (e) { db.exec('ROLLBACK'); throw e; }
+    if (n) scheduleBackup();
     return sendJson(res, 200, { deleted: n });
   }
   if (method === 'GET' && seg.length === 1 && seg[0] === 'items') {
@@ -210,6 +265,7 @@ async function handleApi(req, res, pathname, qs) {
       if (Array.isArray(b.tags)) linkTags(id, b.tags);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
+    scheduleBackup();
     return sendJson(res, 201, getItem(id));
   }
 
@@ -240,10 +296,12 @@ async function handleApi(req, res, pathname, qs) {
         }
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); throw e; }
+      scheduleBackup();
       return sendJson(res, 200, getItem(id));
     }
     if (method === 'DELETE') {
       const r = db.prepare('DELETE FROM items WHERE id = ?').run(id);
+      if (r.changes) scheduleBackup();
       return r.changes ? sendJson(res, 200, { deleted: true }) : sendJson(res, 404, { error: '未找到' });
     }
   }
@@ -289,7 +347,14 @@ async function handleApi(req, res, pathname, qs) {
       }
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
+    if (n) scheduleBackup();
     return sendJson(res, 200, { imported: n });
+  }
+  /* 立即备份 */
+  if (method === 'POST' && seg.length === 1 && seg[0] === 'backup') {
+    const file = doBackup();
+    return file ? sendJson(res, 200, { ok: true, file: path.basename(file), dir: backupDir() })
+                : sendJson(res, 500, { error: '备份失败' });
   }
   /* 标签 / 时间线 / 设置 */
   if (method === 'GET' && seg.length === 1 && seg[0] === 'tags') {
@@ -405,6 +470,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
+  doBackup(); // 启动即保存一份备份
   console.log('┌──────────────────────────────────────────────┐');
   console.log('│  MY ARCHIVE · Collect what is worth keeping. │');
   console.log(`│  已启动  http://127.0.0.1:${PORT}  （仅本机可访问）  │`);

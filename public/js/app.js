@@ -1302,6 +1302,13 @@ function backupBannerHTML() {
   } catch (_) { return ''; }
 }
 $('#btn-import').addEventListener('click', () => $('#import-file').click());
+$('#btn-backup').addEventListener('click', async () => {
+  try {
+    const r = await api('/backup', { method: 'POST', body: '{}' });
+    toast('已保存一份备份到「' + r.dir + '」');
+    await refreshBackupStatus();
+  } catch (e) { toast('备份失败：' + e.message); }
+});
 $('#import-file').addEventListener('change', async (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
@@ -1363,17 +1370,42 @@ const fmtClock = (ms) => {
 function updateExportNote() {
   const el = $('#export-note');
   if (!el) return;
-  if (!IS_LOCAL) { el.textContent = '数据已保存在本机 data/archive.db，无需手动备份；下载备份可用于迁移。'; return; }
+  if (!IS_LOCAL) { el.textContent = '每次收藏自动备份到桌面「MY ARCHIVE 备份」（保留最近 30 份）；恢复：停止服务后，把任一备份文件复制为 data/archive.db。'; return; }
   if (fsActive) el.textContent = '已连接自动保存：每次收藏都会自动写入所选文件夹。注意：网页版与电脑上的本地版是两套独立数据，互不相通。';
   else if (fsSupported) el.textContent = '点「连接文件夹」选一个文件夹（如桌面/网盘文件夹），之后每次收藏都会自动保存进去。注意：网页版与本地版数据互相独立，不自动同步。';
   else el.textContent = '当前浏览器不支持自动保存，请点「下载备份」定期保存（注意：网页版与本地版数据互相独立）。';
 }
+const fmtBackupName = (f) => {
+  const m = /^archive-(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\.db$/.exec(f || '');
+  return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}` : '';
+};
 function updateFsStatus() {
   const el = $('#fs-status');
   if (!el) return;
+  if (!IS_LOCAL) {
+    // 本地版：自动备份到桌面文件夹
+    const cnt = Number(settingsCache.backup_count || 0);
+    const latest = fmtBackupName(settingsCache.backup_latest);
+    const dirShow = /(Desktop|OneDrive)/.test(String(settingsCache.backup_dir || '')) ? '桌面\\MY ARCHIVE 备份' : String(settingsCache.backup_dir || '');
+    if (cnt) el.textContent = `自动保存已开启：${dirShow} · 已存 ${cnt} 份 · 最新 ${latest}`;
+    else el.textContent = '自动保存已开启：下次收藏时自动保存到「' + dirShow + '」';
+    el.style.color = 'var(--muted)';
+    return;
+  }
   if (fsActive && fsDir) el.textContent = `已连接「${fsRootName || ''}${fsRootName ? '/' : ''}${FS_SUBDIR}」· 上次自动保存 ${fmtClock(fsLast) || '—'}`;
   else el.textContent = '';
   updateExportNote();
+}
+function showBackupBtn() {
+  const b = $('#btn-backup');
+  if (b) b.hidden = IS_LOCAL;
+}
+async function refreshBackupStatus() {
+  try {
+    const s = await api('/settings');
+    settingsCache = { ...settingsCache, ...s };
+    updateFsStatus();
+  } catch (_) {}
 }
 async function writeBackupFile(silent) {
   if (!fsDir || !fsActive) return;
@@ -1482,6 +1514,7 @@ $('#search-input').addEventListener('focus', () => {
     setFontSize(s.fontsize || 'm');
   } catch (_) { /* 默认值 */ }
   initRemoved();
+  showBackupBtn();
   updateFsStatus();
   render();
   try { if (!localStorage.getItem('ma_intro_seen')) openIntro(); } catch (_) { openIntro(); }
