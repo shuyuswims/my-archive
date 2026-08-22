@@ -275,7 +275,7 @@ function sourceList() {
 }
 
 /* ---------------- 卡片刻画 ---------------- */
-function cardHTML(it, opts = {}) {
+function cardHTML(it, opts = {}, idx = 0) {
   const body = it.excerpt ? esc(it.excerpt) : sanitize(it.content);
   const on = opts.selectMode && opts.selected.has(it.id);
   const cls = opts.selectMode ? ` sel ${on ? 'on' : ''}` : '';
@@ -287,11 +287,12 @@ function cardHTML(it, opts = {}) {
       <button class="card-btn" onclick="event.stopPropagation();delCard('${it.id}')" title="删除">⌫</button>
     </div>`;
   const check = opts.selectMode ? `<span class="check">✓</span>` : '';
+  const no = opts.numbered && !opts.selectMode ? `<span class="card-no">${String(idx + 1).padStart(2, '0')}</span>` : '';
   const src = it.source ? `<span>${esc(it.source)}</span><span class="dot">·</span>` : '';
   const chips = (it.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join('');
   const an = (it.annotations || []).length ? `<span>批注 ${(it.annotations || []).length}</span>` : '';
   return `<article class="card${cls}" ${click}>
-    ${check}
+    ${check}${no}
     <div class="card-text">${body}</div>
     <div class="card-meta">${src}<span>${fmtDate(it.created_at)}</span>${chips ? `<span class="chip-row">${chips}</span>` : ''}${an}${tools}</div>
   </article>`;
@@ -300,7 +301,7 @@ function masonryHTML(list, emptyInner, opts = {}) {
   if (!list.length) {
     return `<div class="empty">${emptyInner || `<div class="empty-quote" onclick="openModal('create')">这里还很安静。复制一句让你心动的话，点右上角「＋ 收藏」把它留下来。</div><div class="empty-sub">COLLECT WHAT IS WORTH KEEPING.</div>`}</div>`;
   }
-  return `<div class="masonry">${list.map((it) => cardHTML(it, opts)).join('')}</div>`;
+  return `<div class="masonry">${list.map((it, i) => cardHTML(it, opts, i)).join('')}</div>`;
 }
 function listHTML(list, opts = {}) {
   return `<div class="list-view">${list.map((it) => {
@@ -441,7 +442,7 @@ function renderHome() {
     <div class="${selectMode ? 'selecting' : ''}">
       ${collapsed
         ? `<div class="fold-bar" id="fold-bar">收藏已收起 · 共 <b>${list.length}</b> 条 · 点击「展开」查看</div>`
-        : view === 'list' ? listHTML(list, selOpts) : masonryHTML(list, null, selOpts)}
+        : view === 'list' ? listHTML(list, selOpts) : masonryHTML(list, null, { ...selOpts, numbered: true })}
     </div>
     ${homeHasMore && !collapsed ? '<div id="sentinel" style="height:1px"></div>' : ''}
     ${selectMode ? selectBarHTML() : ''}`;
