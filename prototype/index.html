@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY ARCHIVE — Collect what is worth keeping.</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#/">
+    <span class="brand-main">MY ARCHIVE</span>
+    <span class="brand-sub">Collect what is worth keeping.</span>
+  </a>
+  <div class="top-right">
+    <input id="search-input" class="search" type="text" placeholder="搜索…" autocomplete="off">
+    <button id="btn-skin" class="icon-btn" title="主题与字体">Aa</button>
+    <button id="btn-help" class="icon-btn" title="使用说明">?</button>
+    <button id="btn-capture" class="btn-capture" title="收藏剪贴板文字 · Ctrl+Shift+S">＋ 收藏</button>
+  </div>
+</header>
+
+<div id="skin-panel" hidden>
+  <div class="skin-row">
+    <span class="skin-lab">主题</span>
+    <div class="skin-opts">
+      <button class="skin-chip" data-theme="warm">暖白</button>
+      <button class="skin-chip" data-theme="dark">墨夜</button>
+      <button class="skin-chip" data-theme="celadon">青瓷</button>
+    </div>
+  </div>
+  <div class="skin-row">
+    <span class="skin-lab">字体</span>
+    <div class="skin-opts">
+      <button class="skin-chip" data-font="serif">宋体</button>
+      <button class="skin-chip" data-font="kai">楷体</button>
+      <button class="skin-chip" data-font="hei">黑体</button>
+    </div>
+  </div>
+  <div class="skin-row">
+    <span class="skin-lab">字号</span>
+    <div class="skin-opts">
+      <button class="skin-chip" data-size="xs">极小</button>
+      <button class="skin-chip" data-size="s">小</button>
+      <button class="skin-chip" data-size="m">标准</button>
+      <button class="skin-chip" data-size="l">大</button>
+      <button class="skin-chip" data-size="xl">特大</button>
+    </div>
+  </div>
+</div>
+
+<nav class="subnav" id="subnav">
+  <a href="#/" data-nav="all">全部</a>
+  <a href="#/tags" data-nav="tags">标签</a>
+  <a href="#/time" data-nav="time">时间</a>
+</nav>
+
+<main id="app"></main>
+
+<div id="excerpt-float" hidden><button id="btn-excerpt-save">保存为摘录</button></div>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

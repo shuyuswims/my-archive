@@ -1,0 +1,8 @@
+# 私人数据，绝不入库
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# 打包产物（可重新生成）
+MY-ARCHIVE-*.zip

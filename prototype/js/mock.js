@@ -1,0 +1,35 @@
+'use strict';
+// Phase 1 原型假数据（内存态；Phase 2 由 SQLite 替代）
+
+const MOCK_ITEMS = [
+  { id: 'm01', content: '一个人的审美，最终会变成他选择生活的一部分。',
+    excerpt: null, source: '小红书', tags: ['审美'], created: '2026-08-19T12:00:00Z' },
+  { id: 'm02', content: '写人物的时候不要写他是什么样的人。写他做了什么，写他说话的语气，写他点烟的动作。人物是自己长出来的。',
+    excerpt: null, source: '写作笔记', tags: ['写作', '人物塑造'], created: '2026-08-12T12:00:00Z' },
+  { id: 'm03', content: '人总以为自己缺的是一个机会，其实缺的是把手头的事做完。',
+    excerpt: null, source: 'Twitter @linqi', tags: ['人性', '商业'], created: '2026-08-05T12:00:00Z' },
+  { id: 'm04', content: '那年的雪下得很大，大到把小镇的钟声都吞掉了。他站在车站门口，第一次觉得离开也可以很轻。\n\n很多年后他才明白，重的东西从来没有压在他肩上，而是压在他心里。',
+    excerpt: '那年的雪下得很大，大到把小镇的钟声都吞掉了。', source: '小说《北方来信》', tags: ['小说'], created: '2026-07-28T12:00:00Z' },
+  { id: 'm05', content: '所谓成长，就是发现从前深信不疑的东西，现在需要重新想一遍——而想念的方式，变得温柔了。',
+    excerpt: null, source: '朋友聊天', tags: ['人性'], created: '2026-07-16T12:00:00Z' },
+  { id: 'm06', content: '商业的本质不是把东西卖出去，而是让用户愿意为你的选择付钱。',
+    excerpt: null, source: '播客《商业就是这样》', tags: ['商业'], created: '2026-07-02T12:00:00Z' },
+  { id: 'm07', content: '大雨过后的黄昏，整条街都是湿的。路灯的倒影像一封封没有寄出的信。',
+    excerpt: null, source: '小红书', tags: ['审美'], created: '2026-06-21T12:00:00Z' },
+  { id: 'm08', content: '审美不是打扮。审美是你在所有不必要的东西里面，选了哪一些。',
+    excerpt: null, source: '文章《关于审美》', tags: ['审美', '哲学'], created: '2026-06-11T12:00:00Z' },
+  { id: 'm09', content: '游戏里最好的台词都藏在支线任务里，就像生活里最好的话，都藏在没有要紧事的时候。',
+    excerpt: null, source: '游戏《归途列车》', tags: ['小说'], created: '2026-05-30T12:00:00Z' },
+  { id: 'm10', content: '一个人失眠的夜晚，不是睡不着，是舍不得睡。',
+    excerpt: null, source: '朋友聊天', tags: ['人性'], created: '2026-05-14T12:00:00Z' },
+  { id: 'm11', content: '读小说的意义：在别人的命运里，练习自己的情绪。',
+    excerpt: null, source: 'Twitter @yiyan', tags: ['小说', '写作'], created: '2026-04-26T12:00:00Z' },
+  { id: 'm12', content: '所有长期主义，都是把短期的不舒服，换成长期的不后悔。',
+    excerpt: '把短期的不舒服，换成长期的不后悔。', source: '文章《耐心》', tags: ['商业', '哲学'], created: '2026-04-03T12:00:00Z' },
+  { id: 'm13', content: '安静不是没有声音，是声音都变得很远。',
+    excerpt: null, source: '小红书', tags: ['审美'], created: '2026-03-18T12:00:00Z' },
+  { id: 'm14', content: '我见过最温柔的人，是那种把别人的沉默当作答案的人。',
+    excerpt: null, source: '小说《南方》', tags: ['人性', '小说'], created: '2026-02-09T12:00:00Z' },
+  { id: 'm15', content: '把一件事做到足够好，就已经超过大多数人了——大多数人的问题，是根本没有开始。',
+    excerpt: null, source: 'Twitter', tags: ['商业'], created: '2026-01-27T12:00:00Z' }
+];
