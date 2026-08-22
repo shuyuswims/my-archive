@@ -1324,7 +1324,7 @@ let fsActive = false;
 let fsLast = 0;
 try { fsLast = Number(localStorage.getItem('ma_fs_last') || 0); } catch (_) {}
 try { fsRootName = localStorage.getItem('ma_fs_root_name') || ''; } catch (_) {}
-try { if (fsSupported) { const b = $('#btn-folder'); if (b) b.hidden = false; } } catch (_) {}
+try { if (fsSupported && IS_LOCAL) { const b = $('#btn-folder'); if (b) b.hidden = false; } } catch (_) {}
 const FS_SUBDIR = 'MY ARCHIVE 备份';
 
 function idb() {
@@ -1427,7 +1427,8 @@ $('#btn-folder').addEventListener('click', async () => {
     updateFsStatus();
     if (currentRoute.name === 'home') renderHome();
   } catch (e) {
-    if (e && e.name !== 'AbortError') toast('连接失败：' + e.message);
+    if (e && e.name === 'AbortError') return;
+    toast('连接失败：请换一个普通文件夹（如「桌面」）。系统文件夹（如 Windows/Program Files）浏览器不允许授权。' + (e && e.message ? '（' + e.message + '）' : ''));
   }
 });
 // 数据区说明按模式显示
