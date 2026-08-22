@@ -1362,9 +1362,9 @@ function updateExportNote() {
   const el = $('#export-note');
   if (!el) return;
   if (!IS_LOCAL) { el.textContent = '数据已保存在本机 data/archive.db，无需手动备份；下载备份可用于迁移。'; return; }
-  if (fsActive) el.textContent = '已连接自动保存：每次收藏都会自动写入所选文件夹，无需手动导出。';
-  else if (fsSupported) el.textContent = '点「连接文件夹」选一个文件夹（如桌面/网盘文件夹），之后每次收藏都会自动保存进去。';
-  else el.textContent = '当前浏览器不支持自动保存，请点「下载备份」定期保存，清理缓存后可「恢复备份」。';
+  if (fsActive) el.textContent = '已连接自动保存：每次收藏都会自动写入所选文件夹。注意：网页版与电脑上的本地版是两套独立数据，互不相通。';
+  else if (fsSupported) el.textContent = '点「连接文件夹」选一个文件夹（如桌面/网盘文件夹），之后每次收藏都会自动保存进去。注意：网页版与本地版数据互相独立，不自动同步。';
+  else el.textContent = '当前浏览器不支持自动保存，请点「下载备份」定期保存（注意：网页版与本地版数据互相独立）。';
 }
 function updateFsStatus() {
   const el = $('#fs-status');
