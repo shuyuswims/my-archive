@@ -72,6 +72,8 @@ async function localApi(path, opts = {}) {
       if (tag) { const names = tag.split(',').filter(Boolean); list = list.filter((it) => names.every((n) => (it.tags || []).includes(n))); }
       const source = params.get('source');
       if (source) list = list.filter((it) => (it.source || '').toLowerCase().includes(source.toLowerCase()));
+      const sourceExact = params.get('sourceExact');
+      if (sourceExact) list = list.filter((it) => it.source === sourceExact);
       const month = params.get('month');
       if (month) list = list.filter((it) => String(it.created_at).slice(0, 7) === month);
       const from = params.get('from'), to = params.get('to');
@@ -140,6 +142,11 @@ async function localApi(path, opts = {}) {
     readLocalItems().forEach((it) => (it.tags || []).forEach((t) => m.set(t, (m.get(t) || 0) + 1)));
     return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }
+  if (seg[0] === 'sources' && method === 'GET') {
+    const m = new Map();
+    readLocalItems().forEach((it) => { if (it.source && it.source.trim()) m.set(it.source, (m.get(it.source) || 0) + 1); });
+    return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }
   if (seg[0] === 'timeline' && method === 'GET') {
     const m = new Map();
     readLocalItems().forEach((it) => {
@@ -153,7 +160,7 @@ async function localApi(path, opts = {}) {
     if (method === 'GET') return readLocalSettings();
     if (method === 'PUT') {
       const s = readLocalSettings();
-      for (const k of ['theme', 'font', 'fontsize', 'aiBase', 'aiKey', 'aiModel']) {
+      for (const k of ['theme', 'font', 'fontsize', 'aiBase', 'aiKey', 'aiModel', 'removed_sources', 'removed_tags']) {
         if (body[k] !== undefined && typeof body[k] === 'string') s[k] = body[k];
       }
       writeLocalSettings(s);
@@ -376,11 +383,12 @@ function parseRoute() {
 function render() {
   const { params, seg } = parseRoute();
   const navMap = {
-    home: 'all', tags: 'tags', 'tag-detail': 'tags', time: 'time',
+    home: 'all', tags: 'sort', 'tag-detail': 'sort', 'source-detail': 'sort', time: 'time',
     'month-detail': 'time', search: 'all', item: 'all'
   };
   const name =
     seg[0] === 'tags' && seg[1] ? 'tag-detail'
+    : seg[0] === 'sources' && seg[1] ? 'source-detail'
     : seg[0] === 'time' && seg[1] && seg[2] ? 'month-detail'
     : seg[0] || 'home';
   currentRoute = { name };
@@ -398,7 +406,8 @@ function render() {
       } else renderHome();
       break;
     case 'search': renderSearch(params.get('q') || ''); break;
-    case 'tags': renderTags(); break;
+    case 'tags': renderCategory(); break;
+    case 'source-detail': renderSourceDetail(seg[1]); break;
     case 'tag-detail': renderTagDetail(seg[1]); break;
     case 'time': renderTime(); break;
     case 'month-detail': renderMonth(seg[1], seg[2]); break;
@@ -632,19 +641,38 @@ async function renderFiltersPanel() {
   $('#f-to').addEventListener('change', () => { filters.to = $('#f-to').value; runSearch(); });
 }
 
-/* ---------------- 标签页 ---------------- */
-async function renderTags() {
+/* ---------------- 分类页（按标签 / 按来源并列，可分别进入） ---------------- */
+async function renderCategory() {
   try {
-    const tags = await fetchTagList();
-    if (!tags.length) {
-      app.innerHTML = `<div class="empty"><div class="empty-quote">还没有标签。收藏时点几枚标签，这里就会长出目录。</div></div>`;
-      return;
-    }
-    app.innerHTML = `<div class="section-title">标签</div>
-      <div class="taglist">${tags.map((t) => `
+    const [tags, sources] = await Promise.all([fetchTagList(), fetchSources()]);
+    app.innerHTML = `
+      <div class="section-title">分类</div>
+      <div class="cat-sec-title">按标签</div>
+      ${tags.length ? `<div class="taglist">${tags.map((t) => `
         <div class="tag-row" onclick="location.hash='#/tags/${encodeURIComponent(t.name)}'">
           <span class="name">${esc(t.name)}</span><span class="n">${t.count}</span>
-        </div>`).join('')}</div>`;
+        </div>`).join('')}</div>` : `<div class="cat-empty">还没有标签——收藏时点一点就会有</div>`}
+      <div class="cat-sec-title">按来源</div>
+      ${sources.length ? `<div class="taglist">${sources.map((s) => `
+        <div class="tag-row" onclick="location.hash='#/sources/${encodeURIComponent(s.name)}'">
+          <span class="name">${esc(s.name)}</span><span class="n">${s.count}</span>
+        </div>`).join('')}</div>` : `<div class="cat-empty">还没有来源——收藏时选一个（如小红书）就会有</div>`}
+      <div class="cat-note">想同时按「标签 + 来源」并行筛选？用顶栏搜索 → 点「筛选」，标签与来源可以一起勾选。</div>`;
+  } catch (e) {
+    app.innerHTML = `<div class="empty"><div class="empty-quote">加载失败：${esc(e.message)}</div></div>`;
+  }
+}
+async function fetchSources() {
+  return api('/sources');
+}
+async function renderSourceDetail(name) {
+  const s = decodeURIComponent(name);
+  try {
+    const data = await api('/items?sourceExact=' + encodeURIComponent(s) + '&limit=500');
+    const list = data.items.map((x) => ({ ...x, tags: x.tags || [], annotations: safeAnno(x.annotations) }));
+    app.innerHTML = `<div class="context-head"><a class="back" href="#/tags">← 返回</a>
+        <span class="t">来源 · ${esc(s)}</span><span class="n">${data.total} 条</span></div>
+      ${masonryHTML(list)}`;
   } catch (e) {
     app.innerHTML = `<div class="empty"><div class="empty-quote">加载失败：${esc(e.message)}</div></div>`;
   }
@@ -844,9 +872,86 @@ function closeIntro() {
 }
 
 const SUGGESTED_SOURCES = ['小红书', '公众号', 'Twitter', '朋友聊天', '小说', '播客', '电影', '游戏', '文章', '摘抄'];
-function sourceSuggestions() {
-  const others = sourceList().filter((s) => !SUGGESTED_SOURCES.includes(s));
-  return [...SUGGESTED_SOURCES, ...others].slice(0, 12);
+function sourceSuggestions(removed) {
+  const gone = new Set(removed || []);
+  const base = SUGGESTED_SOURCES.filter((s) => !gone.has(s));
+  const others = sourceList().filter((s) => !gone.has(s) && !base.includes(s));
+  return [...base, ...others].slice(0, 12);
+}
+/* 记忆移除（标签/来源建议里点 × 后不再出现，可被新数据重新唤醒） */
+const parseList = (v) => {
+  try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; }
+};
+let removedSources = [];
+let removedTags = [];
+function initRemoved() {
+  removedSources = parseList(settingsCache.removed_sources);
+  removedTags = parseList(settingsCache.removed_tags);
+}
+async function saveRemoved(kind, list) {
+  const key = kind === 'source' ? 'removed_sources' : 'removed_tags';
+  const payload = {};
+  payload[key] = JSON.stringify(list);
+  settingsCache = { ...settingsCache, ...payload };
+  if (kind === 'source') removedSources = list; else removedTags = list;
+  try { await api('/settings', { method: 'PUT', body: JSON.stringify(payload) }); } catch (_) {}
+}
+function sourceChipsHTML() {
+  return sourceSuggestions(removedSources).map((s) =>
+    `<span class="chip sug" data-src="${esc(s)}">${esc(s)}<i class="k" title="从记忆中移除">×</i></span>`).join('');
+}
+function bindSourceChips() {
+  document.querySelectorAll('#source-sugs .sug').forEach((c) => {
+    const k = c.querySelector('.k');
+    if (k) k.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const name = c.dataset.src;
+      await saveRemoved('source', [...new Set([...removedSources, name])]);
+      $('#source-sugs').innerHTML = sourceChipsHTML();
+      bindSourceChips();
+      toast('已从记忆中移除「' + name + '」');
+    });
+    c.addEventListener('click', (e) => {
+      if (e.target.classList.contains('k')) return;
+      const inp = $('#m-source');
+      inp.value = c.dataset.src;
+      inp.focus();
+    });
+  });
+}
+async function loadTagHistory() {
+  if (!modal) return;
+  try {
+    const tags = await fetchTagList();
+    const hist = tags.map((t) => t.name).filter((n) => !removedTags.includes(n)).slice(0, 15);
+    const host = $('#ai-chips');
+    if (!host) return;
+    const addChip = host.querySelector('.chip.add');
+    for (const t of hist) {
+      const c = document.createElement('span');
+      c.className = 'chip hist';
+      c.dataset.tag = t;
+      c.textContent = t;
+      const k = document.createElement('i');
+      k.className = 'k';
+      k.title = '从记忆中移除';
+      k.textContent = '×';
+      c.appendChild(k);
+      host.insertBefore(c, addChip);
+      bindTagChip(c, t);
+    }
+    host.querySelectorAll('.chip.hist').forEach((c) => {
+      const k = c.querySelector('.k');
+      if (k) k.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const t = c.dataset.tag;
+        await saveRemoved('tag', [...new Set([...removedTags, t])]);
+        if (c.classList.contains('on')) modal.aiTags = modal.aiTags.filter((x) => x !== t);
+        c.remove();
+        toast('已从记忆中移除「' + t + '」');
+      });
+    });
+  } catch (_) {}
 }
 
 /* ---------------- 收藏 / 编辑弹窗 ---------------- */
@@ -868,7 +973,7 @@ function openModal(mode, item) {
           <input id="m-source" type="text" list="source-list" placeholder="可选：小红书 / 公众号 / 朋友聊天…" value="${esc(item ? (item.source || '') : '')}">
           <datalist id="source-list">${[...new Set(SUGGESTED_SOURCES.concat(sourceList()))].map((s) => `<option value="${esc(s)}">`).join('')}</datalist>
         </div>
-        <div class="source-sugs" id="source-sugs">${sourceSuggestions().map((s) => `<span class="chip sug" data-src="${esc(s)}">${esc(s)}</span>`).join('')}</div>
+        <div class="source-sugs" id="source-sugs"></div>
         <div class="row" id="ai-row">
           <span class="lab">标签</span>
           <div class="ai-chips" id="ai-chips" style="flex:1">
@@ -917,14 +1022,9 @@ function openModal(mode, item) {
       e.stopPropagation();
     }
   });
-  // 来源快捷选项：点击填入输入框（随后可自由编辑）
-  document.querySelectorAll('#source-sugs .sug').forEach((c) => {
-    c.addEventListener('click', () => {
-      const inp = $('#m-source');
-      inp.value = c.dataset.src;
-      inp.focus();
-    });
-  });
+  // 来源快捷选项：历史记忆（用过的自动出现）+ 预设，可点选填入、可 × 移除
+  $('#source-sugs').innerHTML = sourceChipsHTML();
+  bindSourceChips();
   ed.addEventListener('input', () => autogrow(ed));
   ed.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !(e.isComposing || e.keyCode === 229)) e.preventDefault(); });
   const syncFmt = () => {
@@ -940,6 +1040,7 @@ function openModal(mode, item) {
   $('#btn-cancel').addEventListener('click', closeModal);
   $('#btn-save').addEventListener('click', saveModal);
   $('#overlay').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) closeModal(); });
+  loadTagHistory(); // 常用标签历史记忆
 }
 /* 标签 chip：点击即切换选中，保存的 = 当前选中的集合 */
 function bindTagChip(chipEl, t) {
@@ -1217,11 +1318,14 @@ $('#import-file').addEventListener('change', async (e) => {
 });
 /* ---------------- 自动保存到文件夹（网页版 · Chrome/Edge） ---------------- */
 const fsSupported = typeof window.showDirectoryPicker === 'function';
-let fsDir = null;
+let fsDir = null;        // 写入目录（自动创建的子文件夹 MY ARCHIVE 备份）
+let fsRootName = '';     // 用户选择的根目录名（如 桌面）
 let fsActive = false;
 let fsLast = 0;
 try { fsLast = Number(localStorage.getItem('ma_fs_last') || 0); } catch (_) {}
+try { fsRootName = localStorage.getItem('ma_fs_root_name') || ''; } catch (_) {}
 try { if (fsSupported) { const b = $('#btn-folder'); if (b) b.hidden = false; } } catch (_) {}
+const FS_SUBDIR = 'MY ARCHIVE 备份';
 
 function idb() {
   return new Promise((res, rej) => {
@@ -1265,7 +1369,7 @@ function updateExportNote() {
 function updateFsStatus() {
   const el = $('#fs-status');
   if (!el) return;
-  if (fsActive && fsDir) el.textContent = `已连接「${fsDir.name}」· 上次自动保存 ${fmtClock(fsLast) || '—'}`;
+  if (fsActive && fsDir) el.textContent = `已连接「${fsRootName || ''}${fsRootName ? '/' : ''}${FS_SUBDIR}」· 上次自动保存 ${fmtClock(fsLast) || '—'}`;
   else el.textContent = '';
   updateExportNote();
 }
@@ -1292,16 +1396,26 @@ function debounceBackup() {
 }
 $('#btn-folder').addEventListener('click', async () => {
   try {
-    const dir = await window.showDirectoryPicker({ mode: 'readwrite' });
-    fsDir = dir;
+    let dir;
+    try { dir = await window.showDirectoryPicker({ mode: 'readwrite', startIn: 'desktop' }); }
+    catch (e) {
+      if (e && e.name === 'TypeError') dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+      else throw e;
+    }
+    // 自动新建子文件夹（选桌面即可，无需手动新建）
+    let bd;
+    try { bd = await dir.getDirectoryHandle(FS_SUBDIR, { create: true }); } catch (_) { bd = dir; }
+    fsDir = bd;
+    fsRootName = dir.name;
+    try { localStorage.setItem('ma_fs_root_name', fsRootName); } catch (_) {}
     fsActive = true;
     try { await idbSet('dir', dir); } catch (_) {}
-    // 若之前选过同一文件夹且本地是空的 → 直接找回
+    // 若之前备份过且本地是空的 → 直接找回
     if (!readLocalItems().length) {
       try {
-        const fh = await dir.getFileHandle('my-archive-backup.json');
+        const fh = await fsDir.getFileHandle('my-archive-backup.json');
         const d = JSON.parse(await (await fh.getFile()).text());
-        if (Array.isArray(d.items) && d.items.length && confirm('已经在「' + dir.name + '」找到 ' + d.items.length + ' 条收藏，恢复它们吗？')) {
+        if (Array.isArray(d.items) && d.items.length && confirm('已经在「' + fsRootName + '/' + FS_SUBDIR + '」找到 ' + d.items.length + ' 条收藏，恢复它们吗？')) {
           writeLocalItems(d.items);
           toast('已恢复 ' + d.items.length + ' 条');
           await loadHome(true);
@@ -1347,7 +1461,15 @@ $('#search-input').addEventListener('focus', () => {
 /* ---------------- 启动 ---------------- */
 (async function init() {
   if (IS_LOCAL && fsSupported) {
-    try { fsDir = await idbGet('dir'); fsActive = !!fsDir; } catch (_) {}
+    try {
+      const root = await idbGet('dir');
+      if (root) {
+        fsRootName = root.name;
+        fsDir = await root.getDirectoryHandle(FS_SUBDIR, { create: true });
+        fsActive = true;
+        try { localStorage.setItem('ma_fs_root_name', fsRootName); } catch (_) {}
+      }
+    } catch (_) { fsDir = null; fsActive = false; }
   }
   try {
     const s = await api('/settings');
@@ -1356,6 +1478,7 @@ $('#search-input').addEventListener('focus', () => {
     setFont(s.font || 'serif');
     setFontSize(s.fontsize || 'm');
   } catch (_) { /* 默认值 */ }
+  initRemoved();
   updateFsStatus();
   render();
   try { if (!localStorage.getItem('ma_intro_seen')) openIntro(); } catch (_) { openIntro(); }

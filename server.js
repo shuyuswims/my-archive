@@ -99,6 +99,10 @@ function listItems(qs) {
     where.push(`IFNULL(i.source,'') LIKE ? ESCAPE '\\'`);
     params.push(`%${escLike(qs.source)}%`);
   }
+  if (qs.sourceExact) {
+    where.push('i.source = ?');
+    params.push(qs.sourceExact);
+  }
   if (qs.month) {
     where.push('substr(i.created_at, 1, 7) = ?');
     params.push(qs.month);
@@ -137,7 +141,7 @@ function linkTags(itemId, names) {
 }
 
 function readSettings() {
-  const defaults = { theme: 'warm', font: 'serif', fontsize: 'm', aiBase: 'https://api.deepseek.com', aiKey: '', aiModel: 'deepseek-chat' };
+  const defaults = { theme: 'warm', font: 'serif', fontsize: 'm', aiBase: 'https://api.deepseek.com', aiKey: '', aiModel: 'deepseek-chat', removed_sources: '', removed_tags: '' };
   for (const row of db.prepare('SELECT key, value FROM settings').all()) defaults[row.key] = row.value;
   return defaults;
 }
@@ -294,6 +298,13 @@ async function handleApi(req, res, pathname, qs) {
     ).all();
     return sendJson(res, 200, rows);
   }
+  /* 来源统计（分类页用） */
+  if (method === 'GET' && seg.length === 1 && seg[0] === 'sources') {
+    const rows = db.prepare(
+      "SELECT source AS name, COUNT(*) AS count FROM items WHERE source IS NOT NULL AND trim(source) != '' GROUP BY source ORDER BY count DESC, source"
+    ).all();
+    return sendJson(res, 200, rows);
+  }
   if (method === 'GET' && seg.length === 1 && seg[0] === 'timeline') {
     const rows = db.prepare(
       "SELECT substr(created_at,1,4) AS year, substr(created_at,6,2) AS month, COUNT(*) AS count FROM items GROUP BY year, month ORDER BY year DESC, month DESC"
@@ -304,7 +315,7 @@ async function handleApi(req, res, pathname, qs) {
     if (method === 'GET') return sendJson(res, 200, readSettings());
     if (method === 'PUT') {
       const b = await readBody(req);
-      const keys = ['theme', 'font', 'fontsize', 'aiBase', 'aiKey', 'aiModel'];
+      const keys = ['theme', 'font', 'fontsize', 'aiBase', 'aiKey', 'aiModel', 'removed_sources', 'removed_tags'];
       db.exec('BEGIN');
       try {
         for (const k of keys) {
