@@ -168,7 +168,11 @@ function listItems(qs) {
   const rows = db
     .prepare(`SELECT i.* FROM items i ${whereSql} ORDER BY i.created_at DESC, i.id DESC LIMIT ? OFFSET ?`)
     .all(...params, limit, offset);
-  return { items: withTags(rows), total, page, limit };
+  const list = withTags(rows);
+  // 按收藏时间升序的全局序号（最早收藏 = 1），分页下也稳定
+  const rankStmt = db.prepare('SELECT COUNT(*) AS c FROM items WHERE created_at < ? OR (created_at = ? AND id < ?)');
+  for (const it of list) it.rank = rankStmt.get(it.created_at, it.created_at, it.id).c + 1;
+  return { items: list, total, page, limit };
 }
 
 function getItem(id) {

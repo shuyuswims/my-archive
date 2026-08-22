@@ -80,9 +80,16 @@ async function localApi(path, opts = {}) {
       if (from) list = list.filter((it) => String(it.created_at).slice(0, 7) >= from);
       if (to) list = list.filter((it) => String(it.created_at).slice(0, 7) <= to);
       list = list.sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1));
+      // 按收藏时间升序的全局序号（最早收藏 = 1）
+      const ascSorted = readLocalItems().sort((a, b) =>
+        String(a.created_at) === String(b.created_at)
+          ? (String(a.id) < String(b.id) ? -1 : 1)
+          : (String(a.created_at) < String(b.created_at) ? -1 : 1));
+      const rankOf = new Map(ascSorted.map((it, i) => [it.id, i + 1]));
       const limit = Math.min(Number(params.get('limit')) || 60, 500);
       const page = Math.max(Number(params.get('page')) || 1, 1);
-      return { items: list.slice((page - 1) * limit, page * limit), total: list.length, page, limit };
+      const pageItems = list.slice((page - 1) * limit, page * limit).map((it) => ({ ...it, rank: rankOf.get(it.id) || 0 }));
+      return { items: pageItems, total: list.length, page, limit };
     }
     if (method === 'POST') { // 新建（含撤销恢复）
       const now = localNow();
@@ -287,7 +294,7 @@ function cardHTML(it, opts = {}, idx = 0) {
       <button class="card-btn" onclick="event.stopPropagation();delCard('${it.id}')" title="删除">⌫</button>
     </div>`;
   const check = opts.selectMode ? `<span class="check">✓</span>` : '';
-  const no = opts.numbered && !opts.selectMode ? `<span class="card-no">${String(idx + 1).padStart(2, '0')}</span>` : '';
+  const no = opts.numbered && !opts.selectMode ? `<span class="card-no">${String(it.rank || idx + 1).padStart(2, '0')}</span>` : '';
   const src = it.source ? `<span>${esc(it.source)}</span><span class="dot">·</span>` : '';
   const chips = (it.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join('');
   const an = (it.annotations || []).length ? `<span>批注 ${(it.annotations || []).length}</span>` : '';
