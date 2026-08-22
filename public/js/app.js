@@ -88,6 +88,7 @@ async function localApi(path, opts = {}) {
         excerpt: body.excerpt ? String(body.excerpt) : null,
         source: body.source ? String(body.source).trim() : null,
         tags: [...new Set((body.tags || []).map(String))],
+        annotations: Array.isArray(body.annotations) ? body.annotations : [],
         created_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(String(body.created_at || '')) ? String(body.created_at) : now,
         updated_at: now
       };
@@ -120,6 +121,7 @@ async function localApi(path, opts = {}) {
         excerpt: body.excerpt !== undefined ? (body.excerpt ? String(body.excerpt) : null) : old.excerpt,
         source: body.source !== undefined ? (body.source ? String(body.source).trim() : null) : old.source,
         tags: body.tags !== undefined ? [...new Set((body.tags || []).map(String))] : old.tags,
+        annotations: body.annotations !== undefined ? (Array.isArray(body.annotations) ? body.annotations : []) : (old.annotations || []),
         updated_at: localNow()
       };
       list[i] = it;
@@ -171,6 +173,7 @@ async function localApi(path, opts = {}) {
         excerpt: raw.excerpt ? String(raw.excerpt) : null,
         source: raw.source ? String(raw.source).trim() : null,
         tags: [...new Set((Array.isArray(raw.tags) ? raw.tags : []).map(String))],
+        annotations: Array.isArray(raw.annotations) ? raw.annotations : [],
         created_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(String(raw.created_at || '')) ? String(raw.created_at) : now,
         updated_at: now
       };
@@ -244,6 +247,12 @@ const fmtDate = (iso) => {
   if (isNaN(d.getTime())) return '';
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 };
+const fmtDateTime = (iso) => {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return `${fmtDate(iso)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+const safeAnno = (v) => (Array.isArray(v) ? v : []);
 const sortByNew = (list) => list.slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
 
 function getPref(k, d) {
@@ -271,10 +280,11 @@ function cardHTML(it, opts = {}) {
   const check = opts.selectMode ? `<span class="check">✓</span>` : '';
   const src = it.source ? `<span>${esc(it.source)}</span><span class="dot">·</span>` : '';
   const chips = (it.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join('');
+  const an = (it.annotations || []).length ? `<span>批注 ${(it.annotations || []).length}</span>` : '';
   return `<article class="card${cls}" ${click}>
     ${check}
     <div class="card-text">${body}</div>
-    <div class="card-meta">${src}<span>${fmtDate(it.created_at)}</span>${chips ? `<span class="chip-row">${chips}</span>` : ''}${tools}</div>
+    <div class="card-meta">${src}<span>${fmtDate(it.created_at)}</span>${chips ? `<span class="chip-row">${chips}</span>` : ''}${an}${tools}</div>
   </article>`;
 }
 function masonryHTML(list, emptyInner, opts = {}) {
@@ -291,7 +301,7 @@ function listHTML(list, opts = {}) {
     const check = opts.selectMode ? `<span class="check">✓</span>` : '';
     return `<div class="${cls}" ${click}>${check}
       <div class="list-text">${it.excerpt ? esc(it.excerpt) : sanitize(it.content)}</div>
-      <div class="list-meta">${it.source ? esc(it.source) + ' · ' : ''}${fmtDate(it.created_at)}</div>
+      <div class="list-meta">${it.source ? esc(it.source) + ' · ' : ''}${fmtDate(it.created_at)}${(it.annotations || []).length ? ' · 批注 ' + (it.annotations || []).length : ''}</div>
     </div>`;
   }).join('')}</div>`;
 }
@@ -321,7 +331,7 @@ async function loadHome(reset) {
   try {
     const page = reset ? 1 : homePage + 1;
     const data = await api(`/items?page=${page}&limit=${PAGE_SIZE}`);
-    const list = data.items.map((x) => ({ ...x, tags: x.tags || [] }));
+    const list = data.items.map((x) => ({ ...x, tags: x.tags || [], annotations: safeAnno(x.annotations) }));
     if (reset) { items = list; homePage = 1; }
     else { items.push(...list); homePage = page; }
     totalItems = data.total;
@@ -405,6 +415,7 @@ function renderHome() {
   const collapsed = getPref('ma_collapsed', '0') === '1';
   const selOpts = { selectMode, selected };
   app.innerHTML = `
+    ${backupBannerHTML()}
     <div class="section-head">
       <div class="section-title">全部收藏${totalItems ? ` · ${totalItems} 条` : ''}</div>
       <div class="section-tools">
@@ -438,6 +449,13 @@ function renderHome() {
   });
   const fb = $('#fold-bar');
   if (fb) fb.addEventListener('click', () => { setPref('ma_collapsed', '0'); renderHome(); });
+  const bbExport = $('#bb-export');
+  if (bbExport) bbExport.addEventListener('click', exportNow);
+  const bbClose = $('#bb-close');
+  if (bbClose) bbClose.addEventListener('click', () => {
+    try { localStorage.setItem('ma_banner_dismissed', String(Date.now())); } catch (_) {}
+    renderHome();
+  });
   const sdel = $('#sb-del');
   if (sdel) {
     let armedS = false, sTimer = null;
@@ -536,7 +554,7 @@ async function runSearch() {
   p.set('limit', '500');
   try {
     const data = await api('/items?' + p.toString());
-    const list = data.items.map((x) => ({ ...x, tags: x.tags || [] }));
+    const list = data.items.map((x) => ({ ...x, tags: x.tags || [], annotations: safeAnno(x.annotations) }));
     $('#search-count').textContent = `找到 ${data.total} 条`;
     $('#search-results').innerHTML = masonryHTML(list,
       `<div class="empty-quote">没有找到与 “${esc(searchQ)}” 相关的文字。</div>`);
@@ -633,7 +651,7 @@ async function renderTagDetail(name) {
   const t = decodeURIComponent(name);
   try {
     const data = await api('/items?tag=' + encodeURIComponent(t) + '&limit=500');
-    const list = data.items.map((x) => ({ ...x, tags: x.tags || [] }));
+    const list = data.items.map((x) => ({ ...x, tags: x.tags || [], annotations: safeAnno(x.annotations) }));
     app.innerHTML = `<div class="context-head"><a class="back" href="#/tags">← 返回</a>
         <span class="t">标签 · ${esc(t)}</span><span class="n">${data.total} 条</span></div>
       ${masonryHTML(list)}`;
@@ -670,7 +688,7 @@ async function renderMonth(year, mm) {
   const ym = `${year}-${mm}`;
   try {
     const data = await api('/items?month=' + ym + '&limit=500');
-    const list = data.items.map((x) => ({ ...x, tags: x.tags || [] }));
+    const list = data.items.map((x) => ({ ...x, tags: x.tags || [], annotations: safeAnno(x.annotations) }));
     app.innerHTML = `<div class="context-head"><a class="back" href="#/time">← 返回</a>
         <span class="t">${year} · ${Number(mm)}月</span><span class="n">${data.total} 条</span></div>
       ${masonryHTML(list)}`;
@@ -683,7 +701,7 @@ async function renderMonth(year, mm) {
 async function renderDetail(id) {
   let it = items.find((x) => x.id === id);
   if (!it) {
-    try { it = await api('/items/' + id); it.tags = it.tags || []; }
+    try { it = await api('/items/' + id); it.tags = it.tags || []; it.annotations = safeAnno(it.annotations); }
     catch (_) { it = null; }
   }
   if (!it) { app.innerHTML = `<div class="empty"><div class="empty-quote">这条收藏不存在或已删除。</div></div>`; return; }
@@ -699,6 +717,18 @@ async function renderDetail(id) {
         <div class="excerpt-head">摘录<span class="rm" id="rm-excerpt">移除摘录</span></div>
         <div class="excerpt-text">${esc(it.excerpt)}</div>
       </div>` : ''}
+      <div class="anno-block">
+        <div class="anno-head">我的批注${(it.annotations || []).length ? ` · ${(it.annotations || []).length}` : ''}</div>
+        ${(it.annotations || []).map((a) => `
+          <div class="anno-row">
+            <div class="anno-text">${esc(a.text)}</div>
+            <div class="anno-meta">${fmtDateTime(a.created_at)}<span class="rm" data-aid="${esc(a.id)}">删除</span></div>
+          </div>`).join('')}
+        <div class="anno-add">
+          <input id="anno-input" placeholder="写一句你的看法…">
+          <button class="btn-primary" id="anno-add-btn">添加</button>
+        </div>
+      </div>
       <div class="detail-actions">
         <button class="text-btn" id="btn-edit">✎ 编辑</button>
         <button class="text-btn" id="btn-delete">⌫ 删除</button>
@@ -732,6 +762,33 @@ async function renderDetail(id) {
       render();
     } catch (e) { toast('操作失败：' + e.message); }
   });
+  /* 批注：可多次添加、按时间累积、可删除 */
+  const annoUpsert = async (annos) => {
+    try {
+      await api('/items/' + it.id, { method: 'PUT', body: JSON.stringify({ annotations: annos }) });
+      it.annotations = annos;
+      toast('已更新批注');
+      render();
+    } catch (e) { toast('操作失败：' + e.message); }
+  };
+  const annoInput = $('#anno-input');
+  const annoAddBtn = $('#anno-add-btn');
+  if (annoAddBtn) {
+    const addAnno = () => {
+      const txt = annoInput.value.trim();
+      if (!txt) return;
+      annoUpsert([...(it.annotations || []), { id: 'a' + Date.now().toString(36), text: txt, created_at: localNow() }]);
+    };
+    annoAddBtn.addEventListener('click', addAnno);
+    annoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !(e.isComposing || e.keyCode === 229)) { e.preventDefault(); addAnno(); }
+    });
+    document.querySelectorAll('.anno-row .rm').forEach((el) => {
+      el.addEventListener('click', () => {
+        annoUpsert((it.annotations || []).filter((a) => a.id !== el.dataset.aid));
+      });
+    });
+  }
 }
 const excerptFloat = $('#excerpt-float');
 document.addEventListener('selectionchange', () => {
@@ -1095,7 +1152,7 @@ $('#btn-ai-save').addEventListener('click', async () => {
     $('#ai-status').textContent = '保存失败';
   }
 });
-$('#btn-export').addEventListener('click', async () => {
+async function exportNow() {
   try {
     const data = IS_LOCAL
       ? await api('/export')
@@ -1112,11 +1169,33 @@ $('#btn-export').addEventListener('click', async () => {
     a.click();
     a.remove();
     URL.revokeObjectURL(a.href);
+    if (IS_LOCAL) {
+      try { localStorage.setItem('ma_last_export_web', String(Date.now())); } catch (_) {}
+      if (currentRoute.name === 'home') renderHome();
+    }
     toast('已导出 JSON 备份');
   } catch (e) {
     toast(e.message);
   }
-});
+}
+$('#btn-export').addEventListener('click', exportNow);
+/* 网页版备份提醒（仅静态模式显示）：未备份或距上次导出超过 7 天 */
+function backupBannerHTML() {
+  if (!IS_LOCAL) return '';
+  try {
+    if (!items.length) return '';
+    const last = Number(localStorage.getItem('ma_last_export_web') || 0);
+    if (last && Date.now() - last < 7 * 86400000) return '';
+    const dismissed = Number(localStorage.getItem('ma_banner_dismissed') || 0);
+    if (dismissed && Date.now() - dismissed < 7 * 86400000) return '';
+    const days = last ? Math.floor((Date.now() - last) / 86400000) : 0;
+    return `<div class="backup-banner" id="backup-banner">
+      <span>${last ? `距上次备份已 ${days} 天` : '还未备份过'}——浏览器缓存被清理后，收藏会丢失。建议定期导出 JSON。</span>
+      <button class="bb-btn" id="bb-export">去导出</button>
+      <button class="bb-x" id="bb-close" title="先不提醒">×</button>
+    </div>`;
+  } catch (_) { return ''; }
+}
 $('#btn-import').addEventListener('click', () => $('#import-file').click());
 $('#import-file').addEventListener('change', async (e) => {
   const f = e.target.files && e.target.files[0];

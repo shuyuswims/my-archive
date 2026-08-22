@@ -23,12 +23,13 @@ db.exec(`
   PRAGMA foreign_keys = ON;
 
   CREATE TABLE IF NOT EXISTS items (
-    id         TEXT PRIMARY KEY,
-    content    TEXT NOT NULL,
-    excerpt    TEXT,
-    source     TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    id          TEXT PRIMARY KEY,
+    content     TEXT NOT NULL,
+    excerpt     TEXT,
+    source      TEXT,
+    annotations TEXT,                 -- 个人批注 JSON 数组 [{id,text,created_at}]
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at DESC);
 
@@ -49,6 +50,11 @@ db.exec(`
     value TEXT NOT NULL
   );
 `);
+/* 旧库迁移：补 annotations 列 */
+{
+  const cols = db.prepare('PRAGMA table_info(items)').all().map((c) => c.name);
+  if (!cols.includes('annotations')) db.exec('ALTER TABLE items ADD COLUMN annotations TEXT');
+}
 
 const localISO = (d = new Date()) => {
   const p = (n) => String(n).padStart(2, '0');
@@ -66,7 +72,10 @@ function withTags(rows) {
     .all(...rows.map((r) => r.id));
   const map = new Map(rows.map((r) => [r.id, []]));
   for (const t of tagRows) map.get(t.itemId).push(t.name);
-  return rows.map((r) => ({ ...r, tags: map.get(r.id) }));
+  const parseAnno = (v) => {
+    try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; }
+  };
+  return rows.map((r) => ({ ...r, annotations: parseAnno(r.annotations), tags: map.get(r.id) }));
 }
 
 function listItems(qs) {
@@ -191,8 +200,9 @@ async function handleApi(req, res, pathname, qs) {
     const createdAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(String(b.created_at || '')) ? String(b.created_at) : now;
     db.exec('BEGIN');
     try {
-      db.prepare('INSERT INTO items (id, content, excerpt, source, created_at, updated_at) VALUES (?,?,?,?,?,?)')
-        .run(id, content, b.excerpt ? String(b.excerpt) : null, b.source ? String(b.source).trim() : null, createdAt, now);
+      db.prepare('INSERT INTO items (id, content, excerpt, source, annotations, created_at, updated_at) VALUES (?,?,?,?,?,?,?)')
+        .run(id, content, b.excerpt ? String(b.excerpt) : null, b.source ? String(b.source).trim() : null,
+          JSON.stringify(Array.isArray(b.annotations) ? b.annotations : []), createdAt, now);
       if (Array.isArray(b.tags)) linkTags(id, b.tags);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -214,10 +224,11 @@ async function handleApi(req, res, pathname, qs) {
       if (!String(content).trim()) return sendJson(res, 400, { error: 'content 不能为空' });
       db.exec('BEGIN');
       try {
-        db.prepare('UPDATE items SET content = ?, excerpt = ?, source = ?, updated_at = ? WHERE id = ?')
+        db.prepare('UPDATE items SET content = ?, excerpt = ?, source = ?, annotations = COALESCE(?, annotations), updated_at = ? WHERE id = ?')
           .run(content,
             b.excerpt !== undefined ? (b.excerpt ? String(b.excerpt) : null) : it.excerpt,
             b.source !== undefined ? (b.source ? String(b.source).trim() : null) : it.source,
+            b.annotations !== undefined ? JSON.stringify(Array.isArray(b.annotations) ? b.annotations : []) : null,
             localISO(), id);
         if (b.tags !== undefined) {
           db.prepare('DELETE FROM item_tags WHERE item_id = ?').run(id);
@@ -263,9 +274,11 @@ async function handleApi(req, res, pathname, qs) {
         const id = String(it.id || crypto.randomUUID());
         const now = localISO();
         const created = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(String(it.created_at || '')) ? String(it.created_at) : now;
-        db.prepare(`INSERT INTO items (id, content, excerpt, source, created_at, updated_at) VALUES (?,?,?,?,?,?)
-          ON CONFLICT(id) DO UPDATE SET content=excluded.content, excerpt=excluded.excerpt, source=excluded.source, updated_at=excluded.updated_at`)
-          .run(id, String(it.content), it.excerpt ? String(it.excerpt) : null, it.source ? String(it.source).trim() : null, created, now);
+        db.prepare(`INSERT INTO items (id, content, excerpt, source, annotations, created_at, updated_at) VALUES (?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET content=excluded.content, excerpt=excluded.excerpt, source=excluded.source,
+            annotations=excluded.annotations, updated_at=excluded.updated_at`)
+          .run(id, String(it.content), it.excerpt ? String(it.excerpt) : null, it.source ? String(it.source).trim() : null,
+            JSON.stringify(Array.isArray(it.annotations) ? it.annotations : []), created, now);
         db.prepare('DELETE FROM item_tags WHERE item_id = ?').run(id);
         if (Array.isArray(it.tags)) linkTags(id, it.tags);
         n++;
