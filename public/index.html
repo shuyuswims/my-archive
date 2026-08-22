@@ -70,8 +70,12 @@
     <span class="skin-lab">数据</span>
     <div class="ai-fields">
       <div class="ai-actions">
-        <button class="ai-save" id="btn-export">导出 JSON</button>
-        <button class="ai-save" id="btn-import">导入 JSON</button>
+        <button class="ai-save" id="btn-folder" hidden>连接文件夹自动保存</button>
+      </div>
+      <div class="ai-status" id="fs-status"></div>
+      <div class="ai-actions">
+        <button class="ai-save" id="btn-export">下载备份</button>
+        <button class="ai-save" id="btn-import">恢复备份</button>
       </div>
       <input type="file" id="import-file" accept=".json,application/json" hidden>
       <div class="ai-note" id="export-note">下载一份包含全部收藏的备份文件（含标签、来源、摘录）。</div>

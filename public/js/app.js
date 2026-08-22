@@ -42,6 +42,7 @@ function readLocalItems() {
 }
 function writeLocalItems(list) {
   try { localStorage.setItem(LKEY_ITEMS, JSON.stringify(list)); } catch (_) {}
+  debounceBackup();
 }
 function readLocalSettings() {
   try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LKEY_SET) || '{}') }; }
@@ -49,6 +50,7 @@ function readLocalSettings() {
 }
 function writeLocalSettings(s) {
   try { localStorage.setItem(LKEY_SET, JSON.stringify(s)); } catch (_) {}
+  debounceBackup();
 }
 function localUid() {
   return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1181,7 +1183,7 @@ async function exportNow() {
 $('#btn-export').addEventListener('click', exportNow);
 /* 网页版备份提醒（仅静态模式显示）：未备份或距上次导出超过 7 天 */
 function backupBannerHTML() {
-  if (!IS_LOCAL) return '';
+  if (!IS_LOCAL || fsActive) return '';
   try {
     if (!items.length) return '';
     const last = Number(localStorage.getItem('ma_last_export_web') || 0);
@@ -1213,13 +1215,109 @@ $('#import-file').addEventListener('change', async (e) => {
     e.target.value = '';
   }
 });
-// 数据区说明按模式显示
-const exportNote = $('#export-note');
-if (exportNote) {
-  exportNote.textContent = IS_LOCAL
-    ? '网页版数据保存在本浏览器：换浏览器/清理缓存前请先导出备份，之后可导入恢复。'
-    : '下载一份包含全部收藏的备份文件（含标签、来源、摘录）。';
+/* ---------------- 自动保存到文件夹（网页版 · Chrome/Edge） ---------------- */
+const fsSupported = typeof window.showDirectoryPicker === 'function';
+let fsDir = null;
+let fsActive = false;
+let fsLast = 0;
+try { fsLast = Number(localStorage.getItem('ma_fs_last') || 0); } catch (_) {}
+try { if (fsSupported) { const b = $('#btn-folder'); if (b) b.hidden = false; } } catch (_) {}
+
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('ma_fs', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
 }
+async function idbSet(k, v) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(v, k);
+    tx.oncomplete = res;
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function idbGet(k) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv');
+    const rq = tx.objectStore('kv').get(k);
+    rq.onsuccess = () => res(rq.result || null);
+    rq.onerror = () => rej(rq.error);
+  });
+}
+const fmtClock = (ms) => {
+  const d = new Date(ms);
+  if (isNaN(d.getTime())) return '—';
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+function updateExportNote() {
+  const el = $('#export-note');
+  if (!el) return;
+  if (!IS_LOCAL) { el.textContent = '数据已保存在本机 data/archive.db，无需手动备份；下载备份可用于迁移。'; return; }
+  if (fsActive) el.textContent = '已连接自动保存：每次收藏都会自动写入所选文件夹，无需手动导出。';
+  else if (fsSupported) el.textContent = '点「连接文件夹」选一个文件夹（如桌面/网盘文件夹），之后每次收藏都会自动保存进去。';
+  else el.textContent = '当前浏览器不支持自动保存，请点「下载备份」定期保存，清理缓存后可「恢复备份」。';
+}
+function updateFsStatus() {
+  const el = $('#fs-status');
+  if (!el) return;
+  if (fsActive && fsDir) el.textContent = `已连接「${fsDir.name}」· 上次自动保存 ${fmtClock(fsLast) || '—'}`;
+  else el.textContent = '';
+  updateExportNote();
+}
+async function writeBackupFile(silent) {
+  if (!fsDir || !fsActive) return;
+  try {
+    const fh = await fsDir.getFileHandle('my-archive-backup.json', { create: true });
+    const w = await fh.createWritable();
+    await w.write(JSON.stringify({ app: 'my-archive', version: '1.0.0', exported_at: localNow(), settings: readLocalSettings(), items: readLocalItems() }, null, 2));
+    await w.close();
+    fsLast = Date.now();
+    try { localStorage.setItem('ma_fs_last', String(fsLast)); } catch (_) {}
+    updateFsStatus();
+    if (!silent) toast('已保存到「' + fsDir.name + '」');
+  } catch (e) {
+    if (!silent) toast('自动保存失败：' + e.message);
+  }
+}
+let fsTimer = null;
+function debounceBackup() {
+  if (!IS_LOCAL || !fsActive) return;
+  clearTimeout(fsTimer);
+  fsTimer = setTimeout(() => writeBackupFile(true), 2500);
+}
+$('#btn-folder').addEventListener('click', async () => {
+  try {
+    const dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+    fsDir = dir;
+    fsActive = true;
+    try { await idbSet('dir', dir); } catch (_) {}
+    // 若之前选过同一文件夹且本地是空的 → 直接找回
+    if (!readLocalItems().length) {
+      try {
+        const fh = await dir.getFileHandle('my-archive-backup.json');
+        const d = JSON.parse(await (await fh.getFile()).text());
+        if (Array.isArray(d.items) && d.items.length && confirm('已经在「' + dir.name + '」找到 ' + d.items.length + ' 条收藏，恢复它们吗？')) {
+          writeLocalItems(d.items);
+          toast('已恢复 ' + d.items.length + ' 条');
+          await loadHome(true);
+          render();
+        }
+      } catch (_) { /* 没有备份文件，正常开始 */ }
+    }
+    await writeBackupFile(false);
+    updateFsStatus();
+    if (currentRoute.name === 'home') renderHome();
+  } catch (e) {
+    if (e && e.name !== 'AbortError') toast('连接失败：' + e.message);
+  }
+});
+// 数据区说明按模式显示
+updateExportNote();
 document.addEventListener('click', (e) => {
   const p = $('#skin-panel');
   if (!p.hidden && !p.contains(e.target) && e.target !== $('#btn-skin')) p.hidden = true;
@@ -1248,6 +1346,9 @@ $('#search-input').addEventListener('focus', () => {
 
 /* ---------------- 启动 ---------------- */
 (async function init() {
+  if (IS_LOCAL && fsSupported) {
+    try { fsDir = await idbGet('dir'); fsActive = !!fsDir; } catch (_) {}
+  }
   try {
     const s = await api('/settings');
     settingsCache = { ...settingsCache, ...s };
@@ -1255,6 +1356,7 @@ $('#search-input').addEventListener('focus', () => {
     setFont(s.font || 'serif');
     setFontSize(s.fontsize || 'm');
   } catch (_) { /* 默认值 */ }
+  updateFsStatus();
   render();
   try { if (!localStorage.getItem('ma_intro_seen')) openIntro(); } catch (_) { openIntro(); }
 })();
