@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101b1a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="生理速背">
+<meta name="robots" content="noindex">
+<title>生理速背 · 50 题</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f3;--card:#fff;--fg:#172c2b;--muted:#5f726e;--green:#006f5e;--mint:#e5f5ee;--line:#dce6e1;--cta:#006b59;--on:#fff;--soft:#e5ece7;--shade:0 6px 24px #163e2e08}
+@media(prefers-color-scheme:dark){:root{--bg:#101b1a;--card:#192927;--fg:#f1f6f4;--muted:#a6bcb4;--green:#7be1c5;--mint:#203e37;--line:#304741;--cta:#77dabc;--on:#0c3028;--soft:#273b37;--shade:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+button{border:none;background:none;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;padding:0;border-radius:14px;transition:transform .12s,background-color .15s}
+button:active{transform:scale(.978)}button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{width:min(100%,560px);margin:auto;min-height:100vh;min-height:100svh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));gap:16px}
+header,.between,nav,.brand,#menu,.tap,nav button,.bar{display:flex;align-items:center;gap:8px}
+header,.between,.bar{justify-content:space-between}
+.brand{font-size:19px;font-weight:700;letter-spacing:.04em}
+.brand svg{width:32px;height:32px;background:var(--cta);color:var(--on);padding:5px;border-radius:10px}
+#menu{font-weight:550;min-height:44px;justify-content:center;font-size:15px;padding:0 12px;background:var(--soft)}
+#menu svg{width:18px}
+.between{font-size:14px;color:var(--muted);margin:0 2px 8px;font-variant-numeric:tabular-nums}
+#count{font-weight:700;color:var(--fg);font-size:17px}
+.track{height:5px;background:var(--line);border-radius:5px;overflow:hidden}
+#fill{height:100%;background:var(--green);border-radius:5px;transition:width .2s ease}
+#card{display:flex;flex-direction:column;flex:auto;align-items:stretch;justify-content:flex-start;position:relative;gap:19px;background:var(--card);border-radius:24px;padding:24px 21px 19px;text-align:left;border:1px solid var(--line);box-shadow:var(--shade);width:100%;overflow-wrap:anywhere;min-height:335px}
+#card:active{transform:scale(.994)}
+#topic{font-size:13px;font-weight:560;color:var(--green);letter-spacing:.02em}
+#question{font-size:clamp(21px,5.8vw,25px);font-weight:680;line-height:1.5;text-wrap:pretty}
+#answer{display:grid;gap:15px;padding-top:19px;border-top:1px solid var(--line);font-size:clamp(17px,4.55vw,19px);line-height:1.62}
+.point{display:grid;grid-template-columns:22px 1fr;gap:10px}
+.num{border-radius:7px;height:22px;text-align:center;background:var(--mint);color:var(--green);font-weight:680;font-size:13px;line-height:22px;margin-top:3px}
+strong{font-weight:650;color:var(--green)}
+#cover{flex:1;display:flex;min-height:140px;gap:16px;align-items:center;justify-content:center;flex-direction:column;padding-bottom:10px}
+.tap{background:var(--mint);color:var(--green);font-weight:600;justify-content:center;padding:12px 21px;border-radius:40px}
+#pulse{width:144px;height:46px;stroke:var(--green);opacity:.45;stroke-width:1.65}
+#foot{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font-size:12px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+#closeHint{font-size:13px}
+[hidden]{display:none!important}
+nav{gap:12px}
+nav button{background:var(--soft);font-weight:640;height:56px;justify-content:center;flex:1;font-size:17px;border-radius:17px}
+button:disabled{opacity:.46;cursor:default}
+#next{flex:1.45;background:var(--cta);color:var(--on)}
+dialog{width:min(100%,560px);margin:auto auto 0;padding:0;border:0;border-radius:24px 24px 0 0;background:var(--card);color:var(--fg);max-height:85vh;max-height:85dvh;overflow:hidden}
+dialog::backdrop{background:#10242066;backdrop-filter:blur(3px)}
+body:has(dialog[open]){overflow:hidden}
+.bar{padding:10px 16px;border-bottom:1px solid var(--line);height:66px}
+h2{font-size:18px;margin:0}
+#close{height:44px;width:44px;display:grid;place-items:center;background:var(--soft);border-radius:50%}
+#list{overflow:auto;max-height:calc(85vh - 66px);max-height:calc(85dvh - 66px);overscroll-behavior:contain;padding:0 14px calc(16px + env(safe-area-inset-bottom))}
+h3{position:sticky;top:0;background:var(--card);color:var(--muted);font-size:14px;font-weight:550;padding:14px 9px 9px;margin:0;z-index:1}
+#list button{display:flex;width:100%;text-align:left;gap:12px;align-items:baseline;padding:13px 9px;border-bottom:1px solid var(--line);border-radius:0;min-height:50px}
+#list button[aria-current]{border-color:transparent;border-radius:12px;background:var(--mint);color:var(--green);font-weight:650}
+#list small{font-size:13px;color:var(--green);font-variant-numeric:tabular-nums}
+@media(max-width:365px),(max-height:770px){main{gap:10px;padding:calc(6px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}#card{padding:17px 15px;gap:12px;border-radius:19px;min-height:275px}#question{font-size:20px;line-height:1.4}#answer{font-size:16px;gap:10px;line-height:1.52;padding-top:12px}.point{gap:7px}#foot{padding-top:2px}.between{margin-bottom:5px}nav button{height:50px}#topic{font-size:12px}}
+@media(max-height:610px){main{gap:7px}#card{padding:13px 14px;gap:9px}#answer{gap:7px;padding-top:8px}nav{position:sticky;bottom:0;background:var(--bg);padding:4px 0 calc(4px + env(safe-area-inset-bottom))}nav button{height:46px}.between{margin-bottom:2px}}
+@media(max-height:480px){#pulse{display:none}#cover{min-height:60px}#card{min-height:0}nav{position:sticky;bottom:0;background:var(--bg);padding:6px 0}}
+@media(min-height:920px){main{max-height:910px;min-height:850px;margin-top:min(3vh,45px)}}
+@media(prefers-reduced-motion:no-preference){@keyframes appear{from{opacity:0;transform:translateY(5px)}}#answer:not([hidden]),dialog[open]{animation:appear .16s ease-out}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>生理速背</div>
+<button id="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h1m5 0h12M3 12h1m5 0h12M3 19h1m5 0h12"/></svg>目录</button></header>
+<div><div class="between"><span id="phase"></span><span><b id="count">1</b> / 50</span></div><div class="track"><div id="fill"></div></div></div>
+<button id="card" aria-expanded="false" aria-controls="answer">
+<span id="topic"></span><span id="question" aria-live="polite"></span>
+<span id="cover"><svg id="pulse" viewBox="0 0 148 46" aria-hidden="true"><path d="M3 26h28q6-11 12 0h15l5 7 7-28 8 36 6-15h10q9-16 18 0h33"/></svg><span class="tap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a5 5 0 1 1 10 0M9 15V8a2 2 0 0 1 4 0v4l6 1q2 .5 1.5 3l-1.5 6h-9l-6-7q-1-3 2-2z"/></svg>轻点看答案</span></span>
+<span id="answer" hidden></span>
+<span id="foot"><span id="pages"></span><span id="closeHint" hidden>轻点收起 ↑</span></span>
+</button>
+<nav aria-label="切换题目"><button id="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>上一题</button><button id="next"><span id="nextLabel">下一题</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></nav>
+</main>
+<dialog id="sheet" aria-labelledby="title"><div class="bar"><h2 id="title">速背目录</h2><button id="close" aria-label="关闭目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div><div id="list"></div></dialog>
+<script>
+'use strict';
+const deck=[{"s":"4.4","n":"心血管活动的调节","p":"122–123","q":"压力感受性反射如何快速稳定血压？","a":["血压升高 → 颈动脉窦、主动脉弓牵张增强。","冲动分别经舌咽、迷走神经传入延髓孤束核。","迷走增强、交感减弱 → 心率减慢、收缩减弱、血管舒张。","心输出量和外周阻力下降，血压回落。"],"k":["颈动脉窦、主动脉弓","舌咽、迷走神经","迷走增强、交感减弱","血压回落"]},{"s":"2.4","n":"肌细胞的收缩","p":"43–44","q":"神经肌肉接头怎样传递兴奋？有何特点？","a":["末梢去极化 → Ca²⁺内流 → 释放乙酰胆碱。","激活终板N₂受体，Na⁺内流为主，产生终板电位。","邻近肌膜达阈，引发动作电位。","单向、有延搁、依赖Ca²⁺，正常一对一。"],"k":["释放乙酰胆碱","终板电位","动作电位","单向"]},{"s":"8.2","n":"肾小球的滤过功能","p":"218–220","q":"肾小球滤过率受哪些因素影响？","a":["滤过率＝滤过系数×平均有效滤过压。","滤过系数＝面积×有效通透系数。","有效滤过压≈肾小球毛细血管血压－囊内压－血浆胶体渗透压。","肾血浆流量增加，滤过平衡点后移，滤过率升高。"],"k":["滤过率","滤过系数","有效滤过压","肾血浆流量"]},{"s":"6.3","n":"胃内消化","p":"174–175","q":"胃液分泌分哪三期？如何调节和验证？","a":["头期约30%，假饲经迷走反射促分泌，酸、酶多。","胃期约60%，胃内给食经神经反射和促胃液素促分泌，量最大。","肠期约10%，食糜入肠，以体液调节为主，酸、酶少。"],"k":["头期","胃期","肠期"]},{"s":"5.2","n":"肺换气和组织换气","p":"149–150","q":"通气/血流比值是多少？失调会怎样？","a":["每分钟肺泡通气量÷肺血流量，正常约0.84，直立时肺尖高、肺底低。","过高，肺泡无效腔增大。","过低，形成功能性动静脉短路。两者均可缺氧。"],"k":["0.84","过高","过低"]},{"s":"9.3","n":"视觉","p":"254–256","q":"眼看近物时有哪些调节？","a":["睫状肌收缩，悬韧带松弛，晶状体变凸，折光力增强。","瞳孔缩小，减少球面像差，增加景深。","双眼内直肌收缩，视轴会聚，避免复视。"],"k":["晶状体变凸","瞳孔缩小","视轴会聚"]},{"s":"10.1","n":"神经系统功能活动的基本原理","p":"286–290","q":"经典化学突触怎样传递？受什么影响？","a":["前膜去极化 → Ca²⁺内流 → 递质出胞。","递质结合后膜受体，改变离子通透性，产生兴奋性或抑制性突触后电位。","受钙内流、递质清除、受体敏感性等影响。"],"k":["递质出胞","后膜受体","递质清除"]},{"s":"11.6","n":"胰岛内分泌","p":"373–375","q":"胰岛素怎样降血糖？还有哪些作用？","a":["增加去路，促肌肉和脂肪组织摄糖、利用糖，促进糖原合成。","减少来源，抑制肝糖原分解和糖异生。","促脂肪、蛋白质合成，抑制分解，促进生长。"],"k":["增加去路","减少来源","促脂肪、蛋白质合成"]},{"s":"12.1","n":"男性生殖功能及其调节","p":"384–386","q":"外源雄激素为什么可能抑制生精？","a":["外源雄激素加强负反馈，GnRH、LH、FSH减少。","间质细胞分泌睾酮减少，支持细胞功能减弱。","睾丸内睾酮浓度不足，生精受抑，甚至无精。"],"k":["负反馈","支持细胞功能减弱","生精受抑"]},{"s":"4.1","n":"心脏的泵血功能","p":"79–82","q":"一个心动周期中，左心室如何泵血？","a":["等容收缩，二尖瓣关，两瓣闭，室压骤升。","射血，主动脉瓣开，先快后慢，室容积减小。","等容舒张，主动脉瓣关，两瓣闭，室压骤降。","充盈，二尖瓣开，先快后慢，房缩再充盈。"],"k":["等容收缩","射血","等容舒张","充盈"]},{"s":"2.3","n":"细胞的电活动","p":"31–37","q":"神经纤维动作电位各阶段的离子机制？","a":["达阈，Na⁺通道开放，Na⁺内流致去极化。","Na⁺通道失活，K⁺外流致复极化。","K⁺通道关闭慢，出现后超极化。"],"k":["去极化","复极化","后超极化"]},{"s":"8.4","n":"尿液的浓缩和稀释","p":"227–229","q":"肾髓质高渗梯度怎样形成和维持？","a":["外髓靠升支粗段主动吸盐、不通水，配合降支失水，逆流倍增。","内髓靠升支细段NaCl被动外流和尿素再循环。","直小血管逆流交换维持高渗，利于浓缩尿液。"],"k":["外髓","内髓","直小血管"]},{"s":"6.4","n":"小肠内消化","p":"180–181","q":"胰液分泌怎样受体液调节？","a":["盐酸刺激S细胞释放促胰液素，导管分泌水和HCO₃⁻。","蛋白质和脂肪消化产物刺激I细胞释放缩胆囊素，腺泡分泌胰酶。","二者协同。"],"k":["促胰液素","缩胆囊素","协同"]},{"s":"9.1","n":"感觉概述","p":"242–246","q":"感觉信息怎样编码？","a":["性质看感受器、专用通路和皮层投射区。","强度看冲动频率和参与纤维数。","部位看感受野及中枢投射。","时间看放电时程及适应。"],"k":["性质","强度","部位","时间"]},{"s":"10.3","n":"神经系统对躯体运动的调控","p":"309–311","q":"什么是牵张反射？有哪些类型？","a":["牵拉骨骼肌使肌梭兴奋，经脊髓激活α运动神经元，使同一肌肉收缩。","快拉引起腱反射，单突触，检查反射弧。","持续慢拉引起肌紧张，多突触，维持姿势。"],"k":["同一肌肉收缩","腱反射","肌紧张"]},{"s":"11.3","n":"甲状腺内分泌","p":"361–363","q":"甲状腺激素如何维持稳定？缺碘为何引起甲状腺肿？","a":["下丘脑分泌TRH → 垂体分泌TSH → 甲状腺分泌T₃、T₄。","T₃、T₄负反馈抑制下丘脑和垂体。","缺碘使合成不足，反馈减弱，TSH升高，腺体增生肥大。"],"k":["TRH","负反馈","TSH升高"]},{"s":"2.1","n":"细胞膜的物质转运功能","p":"18–19","q":"钠泵如何工作？有何意义？","a":["Na⁺-K⁺泵每耗1个ATP，排3钠、入2钾。","维持胞内高钾和细胞容积，净排正电荷。","建立离子梯度，支持电活动及继发性主动转运。"],"k":["排3钠、入2钾","细胞容积","离子梯度"]},{"s":"2.1","n":"细胞膜的物质转运功能","p":"15–18","q":"经通道和经载体的易化扩散有何异同？","a":["均顺电化学梯度，靠膜蛋白，不耗能。","通道快，有选择性，多有门控。","载体慢，特异结合，有饱和和竞争性抑制。"],"k":["顺电化学梯度","通道","载体"]},{"s":"2.1","n":"细胞膜的物质转运功能","p":"18–20","q":"两种主动转运有何异同？各举一例。","a":["均耗能，借膜蛋白逆梯度转运。","原发性直接耗ATP，如钠泵。","继发性借离子梯度供能，如钠-葡萄糖同向转运。"],"k":["逆梯度","原发性","继发性"]},{"s":"2.3","n":"细胞的电活动","p":"28–31","q":"静息电位如何形成？受什么影响？","a":["静息膜主要通K⁺，K⁺外流使膜内变负。","少量Na⁺内流，膜电位略高于钾平衡电位。","胞外K⁺升高或Na⁺通透性增大，膜内负值减小。"],"k":["K⁺外流","Na⁺内流","负值减小"]},{"s":"2.3","n":"细胞的电活动","p":"37–38","q":"动作电位怎样沿神经纤维传导？","a":["局部电流使邻近膜达阈，依次产生动作电位，传导不衰减。","有髓纤维在郎飞结间跳跃传导，快且省能。"],"k":["局部电流","跳跃传导"]},{"s":"2.3","n":"细胞的电活动","p":"38–39","q":"神经细胞兴奋后，兴奋性怎样变化？","a":["绝对不应期，Na⁺通道不能再激活，刺激再强也无效。","相对不应期，通道逐渐复活，需更强刺激。","随后恢复正常，一般无明显超常期。"],"k":["绝对不应期","相对不应期","恢复正常"]},{"s":"2.3","n":"细胞的电活动","p":"31–32、41–43","q":"比较局部电位与动作电位。","a":["局部电位如终板电位，呈等级性、衰减扩布，无不应期，可总和。","动作电位全或无、不衰减传导，有不应期，不能总和。"],"k":["局部电位","动作电位"]},{"s":"2.4","n":"肌细胞的收缩","p":"44–48","q":"横纹肌兴奋怎样引起收缩和舒张？","a":["动作电位沿横管内传，触发肌质网释钙。","Ca²⁺结合肌钙蛋白C，原肌球蛋白移位，横桥启动，肌丝滑行。","钙泵回收Ca²⁺，肌肉舒张。"],"k":["肌质网释钙","肌钙蛋白C","钙泵"]},{"s":"4.1","n":"心脏的泵血功能","p":"82–87","q":"哪些因素影响心输出量？","a":["心输出量＝搏出量×心率。","前负荷适度增大或收缩能力增强，搏出量增加。","后负荷增大，搏出量减少。","心率适度加快，输出量增加。过快则充盈不足，输出量下降。"],"k":["搏出量×心率","前负荷","后负荷","心率"]},{"s":"4.4","n":"心血管活动的调节","p":"119–121","q":"心脏和血管主要受哪些神经支配？","a":["心交感经β₁，心率快、传导快、收缩强。","心迷走经M₂，心率慢、传导慢、心房收缩弱。","交感缩血管神经经α受体使血管收缩。"],"k":["心交感","心迷走","交感缩血管神经"]},{"s":"4.4","n":"心血管活动的调节","p":"123","q":"外周化学感受性反射如何调节循环？","a":["低氧、高CO₂或H⁺增多刺激颈动脉体和主动脉体。","自然呼吸时呼吸加深加快，心率加快，外周阻力增大，血压升高。","严重低血压时有助于保障心脑供血。"],"k":["颈动脉体和主动脉体","血压升高","心脑供血"]},{"s":"4.4","n":"心血管活动的调节","p":"125–126","q":"肾上腺素和去甲肾上腺素的心血管作用有何不同？","a":["均兴奋β₁，直接使心跳加快、收缩增强。","肾上腺素小剂量舒张骨骼肌血管，大剂量以缩血管为主。","去甲肾上腺素强烈缩血管，升压后反射性心率减慢。"],"k":["β₁","肾上腺素","去甲肾上腺素"]},{"s":"4.4","n":"心血管活动的调节","p":"124–125","q":"肾素-血管紧张素系统怎样升压？","a":["肾素使血管紧张素原生成AngⅠ，转换酶再生成AngⅡ。","AngⅡ收缩血管、增强交感，外周阻力增加。","促醛固酮和血管升压素释放，保钠保水，血容量增加。"],"k":["AngⅡ","外周阻力","血容量"]},{"s":"5.2","n":"肺换气和组织换气","p":"147–150","q":"哪些因素影响肺换气？","a":["分压差越大、呼吸膜面积越大、膜越薄，扩散越快。","通气与血流须匹配，比值过高或过低均妨碍换气。"],"k":["分压差","匹配"]},{"s":"6.3","n":"胃内消化","p":"171–173","q":"胃液的主要成分、来源和作用？","a":["壁细胞分泌盐酸，激活胃蛋白酶原、使蛋白质变性、杀菌。","壁细胞还分泌内因子，促回肠吸收维生素B₁₂。","主细胞分泌胃蛋白酶原，激活后消化蛋白质。","表面上皮等分泌黏液和HCO₃⁻，保护胃黏膜。"],"k":["盐酸","内因子","胃蛋白酶原","黏液和HCO₃⁻"]},{"s":"6.3","n":"胃内消化","p":"172–174","q":"胃为什么不会消化自己？","a":["胃蛋白酶以无活性的酶原分泌。","黏液阻酸，HCO₃⁻中和酸，紧密连接防H⁺反渗。","前列腺素等促进黏液分泌、血流和修复。"],"k":["酶原","紧密连接","前列腺素"]},{"s":"6.4","n":"小肠内消化","p":"179–180","q":"为什么胰液最重要？","a":["HCO₃⁻中和胃酸，保护黏膜，提供适宜pH。","胰酶能消化糖、脂肪和蛋白质。","分泌不足时脂肪和蛋白质消化尤受影响。"],"k":["中和胃酸","胰酶","脂肪和蛋白质"]},{"s":"6.4","n":"小肠内消化","p":"181–182","q":"胆汁没有消化酶，怎样帮助消化吸收？","a":["胆盐、卵磷脂乳化脂肪，增大脂肪酶作用面积。","胆盐形成混合微胶粒，促进脂质和维生素A、D、E、K吸收。"],"k":["乳化脂肪","混合微胶粒"]},{"s":"8.4","n":"尿液的浓缩和稀释","p":"226–230","q":"集合管为什么能形成浓尿或稀尿？","a":["髓袢升支吸盐不吸水，管液变稀，髓质高渗。","缺水时ADH增加，集合管通水性增大，重吸收水多，尿少而浓。","水多时相反，尿多而稀。"],"k":["髓袢升支","ADH增加","尿多而稀"]},{"s":"9.3","n":"视觉","p":"257–260、262","q":"视杆与视锥系统有何区别？","a":["视杆多在周边，会聚多，感光敏感，司暗视觉，不辨色，分辨力低。","视锥集中于中央凹，会聚少，司昼视觉和色觉，分辨力高。"],"k":["视杆","视锥"]},{"s":"9.3","n":"视觉","p":"260–262","q":"光照为何使视杆细胞超极化？","a":["光激活视紫红质，经转导蛋白激活磷酸二酯酶，cGMP减少。","阳离子通道关闭，内流减少，K⁺仍外流，膜超极化，谷氨酸释放减少。"],"k":["cGMP减少","阳离子通道关闭"]},{"s":"9.3","n":"视觉","p":"264–265","q":"何谓视野？如何用视野缺损定位？","a":["单眼固定注视时所见的最大范围。鼻侧视网膜纤维交叉，颞侧不交叉。","视神经断，同侧眼盲。","视交叉正中损伤，双颞侧偏盲。","视束断，对侧同向偏盲。"],"k":["最大范围","视神经","视交叉正中","视束"]},{"s":"10.1","n":"神经系统功能活动的基本原理","p":"285–288","q":"三类突触传递有何区别？","a":["电突触靠缝隙连接，快、常双向、利于同步。","定向化学突触有特化结构，单向、有延搁。","非定向由曲张体释放递质，弥散广，潜伏期不固定。"],"k":["电突触","定向化学突触","非定向"]},{"s":"10.1","n":"神经系统功能活动的基本原理","p":"289–290","q":"兴奋性和抑制性突触后电位有何异同？","a":["均为局部电位，可时间和空间总和。","EPSP以Na⁺内流为主，去极化，易兴奋。","IPSP常由Cl⁻内流或K⁺外流引起，超极化，难兴奋。"],"k":["局部电位","EPSP","IPSP"]},{"s":"10.1","n":"神经系统功能活动的基本原理","p":"281–283、300–301","q":"神经纤维传导和中枢突触传递有何不同？","a":["神经纤维双向、绝缘、不衰减，快且不易疲劳。","中枢化学突触单向、有延搁、总和、节律改变和后发放，易疲劳，易受内环境影响。"],"k":["神经纤维","中枢化学突触"]},{"s":"10.1","n":"神经系统功能活动的基本原理","p":"289–290、301–303","q":"中枢抑制与易化的机制？","a":["突触后抑制产生IPSP，包括侧支抑制和回返性抑制。","突触前抑制使末梢Ca²⁺内流减少，递质释放减少，EPSP减小。","突触前易化则相反。突触后易化靠EPSP总和。"],"k":["突触后抑制","突触前抑制","突触前易化"]},{"s":"10.3","n":"神经系统对躯体运动的调控","p":"311–313","q":"在中脑上、下丘间横断脑干会怎样？","a":["去大脑僵直，伸肌紧张亢进，四肢伸直。","网状结构抑制区失去上位支持，易化占优。","γ活动增强，肌梭传入增多，α运动神经元兴奋，伸肌持续收缩。"],"k":["去大脑僵直","易化占优","γ活动增强"]},{"s":"10.3","n":"神经系统对躯体运动的调控","p":"314–315","q":"帕金森病为何运动少、动作慢？","a":["黑质多巴胺能神经元变性，纹状体多巴胺减少。","直接通路减弱，间接通路增强。","苍白球内侧部对丘脑抑制增强，运动皮层兴奋不足，运动启动困难。"],"k":["多巴胺减少","直接通路减弱","对丘脑抑制增强"]},{"s":"10.3","n":"神经系统对躯体运动的调控","p":"314–317","q":"基底神经节与小脑调节运动有何异同？","a":["均与皮层形成回路，调节随意运动和肌紧张。","基底神经节管选择和启动，直接通路促进，间接通路抑制。","前庭小脑管平衡，脊髓小脑纠偏，皮层小脑管设计和学习。"],"k":["随意运动","基底神经节","前庭小脑"]},{"s":"11.3","n":"甲状腺内分泌","p":"359–361","q":"甲状腺激素有哪些生理作用？","a":["提高基础代谢率、耗氧和产热。","促进糖吸收、糖异生和脂肪分解，生理量促蛋白合成，过量促分解。","促进脑和骨骼发育，维持神经兴奋性，使心跳快而有力。"],"k":["基础代谢率","生理量促蛋白合成","脑和骨骼发育"]},{"s":"11.6","n":"胰岛内分泌","p":"375–377","q":"血糖升高怎样刺激胰岛素分泌？还受什么调节？","a":["β细胞氧化葡萄糖，ATP增多，ATP敏感性K⁺通道关闭。","K⁺外流减少，膜去极化，Ca²⁺内流，胰岛素出胞。","氨基酸、肠促胰素和迷走神经促进，生长抑素抑制。"],"k":["ATP敏感性K⁺通道关闭","Ca²⁺内流","生长抑素"]},{"s":"11.6","n":"胰岛内分泌","p":"377–378","q":"胰高血糖素的作用与分泌调节？","a":["α细胞分泌，促进肝糖原分解和糖异生，升高血糖，促进酮体生成。","低血糖、氨基酸增多促进分泌。","高血糖、胰岛素和生长抑素抑制分泌。"],"k":["升高血糖","低血糖","高血糖"]},{"s":"12.1","n":"男性生殖功能及其调节","p":"383–385","q":"精子发生分哪三期？需要什么条件？","a":["精原细胞有丝分裂，部分分化为初级精母细胞。","两次减数分裂形成4个单倍体精子细胞，再变形为精子。","需较低温度、支持细胞、FSH和局部高浓度睾酮。"],"k":["有丝分裂","减数分裂","局部高浓度睾酮"]},{"s":"12.1","n":"男性生殖功能及其调节","p":"385","q":"睾酮有哪些生理作用？","a":["促男性生殖器和第二性征发育，维持性欲。","与FSH协同维持生精。","促蛋白合成、肌骨生长和骨骺闭合。","促肾脏生成促红细胞生成素，促进造血。"],"k":["第二性征","维持生精","蛋白合成","造血"]}];
+const el=id=>document.getElementById(id),card=el('card'),sheet=el('sheet'),list=el('list'),key='physiology-quick50-position-v1';
+let pos=0;
+try{let last=Number(localStorage.getItem(key));if(Number.isInteger(last)&&last>=0&&last<deck.length)pos=last}catch{}
+const mk=(tag,text,cls)=>{let e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const entries=deck.map((d,i)=>{
+ if(i===0||i===17)list.append(mk('h3',i?'按章补充 · 33 题':'每节一题 · 17 题'));
+ const b=mk('button','');b.append(mk('small',String(i+1).padStart(2,'0')),mk('span',d.q));b.onclick=()=>{sheet.close();go(i)};list.append(b);return b
+});
+function reveal(on){
+ card.setAttribute('aria-expanded',String(on));el('cover').hidden=on;
+ el('answer').hidden=el('closeHint').hidden=!on;
+}
+function show(){
+ const d=deck[pos];reveal(false);
+ el('count').textContent=pos+1;el('phase').textContent=pos<17?'每节一题 · 前 17 题':'按章补充 · 后 33 题';
+ el('fill').style.width=(pos+1)*100/deck.length+'%';
+ el('topic').textContent=d.s+'　'+d.n;
+ el('question').textContent=d.q;el('pages').textContent='第 10 版教材 · P'+d.p;
+ el('answer').replaceChildren(...d.a.map((s,i)=>{
+   const t=d.k[i],j=s.indexOf(t),row=mk('span','','point'),body=mk('span',s.slice(0,j));
+   body.append(mk('strong',t),s.slice(j+t.length));row.append(mk('span',i+1,'num'),body);return row
+ }));
+ el('prev').disabled=pos===0;el('nextLabel').textContent=pos===deck.length-1?'再背一轮':'下一题';
+ entries.forEach((b,i)=>i===pos?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+}
+function go(i){if(i<0||i>=deck.length)return;pos=i;show();try{localStorage.setItem(key,String(pos))}catch{}window.scrollTo(0,0)}
+el('prev').onclick=()=>go(pos-1);el('next').onclick=()=>go((pos+1)%deck.length);
+card.onclick=()=>reveal(el('answer').hidden);
+el('menu').onclick=()=>{sheet.showModal();list.scrollTop=Math.max(0,entries[pos].offsetTop-list.offsetTop-list.clientHeight*.35)};
+el('close').onclick=()=>sheet.close();
+sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close()};
+document.addEventListener('keydown',e=>{
+ if(sheet.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+ if(e.key==='ArrowRight')el('next').click();
+ else if(e.key==='ArrowLeft')el('prev').click();
+ else if(e.code==='Space'&&e.target===document.body){e.preventDefault();card.click()}
+});
+let touch=null;
+card.addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true});
+card.addEventListener('touchmove',e=>{if(e.touches.length!==1)touch=null},{passive:true});
+card.addEventListener('touchcancel',()=>{touch=null});
+card.addEventListener('touchend',e=>{
+ if(!touch)return;const start=touch;touch=null;
+ const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
+ if(start.clientX<30||start.clientX>innerWidth-30||Math.abs(dx)<62||Math.abs(dx)<2*Math.abs(dy)||!e.cancelable)return;
+ e.preventDefault();go(pos+(dx<0?1:-1))
+},{passive:false});
+show();
+</script>
+</body>
+</html>
